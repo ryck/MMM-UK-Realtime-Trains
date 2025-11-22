@@ -18,16 +18,6 @@ Module.register("MMM-UK-Realtime-Trains", {
   },
   start: function () {
     Log.log("Starting module: " + this.name);
-    // Override moment relative time strings.
-    moment.updateLocale("en", {
-      relativeTime: {
-        s: "Due",
-        m: "1 min",
-        mm: "%d mins",
-        h: "1 hour",
-        hh: "%d hours",
-      },
-    });
 
     // Set up the local values, here we construct the request url to use
     this.apiBase = `https://api.rtt.io/api/v1/json/search/${this.config.originStationCode}/to/${this.config.destinationStationCode}`;
@@ -181,8 +171,13 @@ Module.register("MMM-UK-Realtime-Trains", {
         if (duration <= 1) {
           timeTabledCell.innerHTML = `Due`;
           timeTabledCell.className = "due";
-        } else {
+        } else if (duration < 60) {
           timeTabledCell.innerHTML = `${Math.round(duration)} mins`;
+        } else {
+          const hours = Math.floor(duration / 60);
+          const minutes = Math.round(duration % 60);
+          const minutesStr = minutes < 10 ? "0" + minutes : minutes;
+          timeTabledCell.innerHTML = `${hours}:${minutesStr} ${hours > 1 ? "hours" : "hour"}`;
         }
         timeTabledCell.className += " time";
         row.appendChild(timeTabledCell);
