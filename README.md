@@ -4,10 +4,17 @@ This a module for the [MagicMirror](https://github.com/MichMich/MagicMirror).
 
 This module displays LIVE train departures from the specified station(s) using [Realtime Trains API](https://api.rtt.io/)
 
+## Prerequisites
+
+- Node.js version 21 or higher
+
 ## Installation
 
-1. Navigate into your MagicMirror's `modules` folder and execute `git clone https://github.com/ryck/MMM-UK-Realtime-Trains`. A new folder `MMM-UK-Realtime-Trainss` will appear, navigate into it.
-2. Execute `npm install` to install the node dependencies.
+```bash
+git clone https://github.com/ryck/MMM-UK-Realtime-Trains.git &&
+cd MMM-UK-Realtime-Trains &&
+npm install
+```
 
 ## Config
 
@@ -38,10 +45,6 @@ Here is an example of an entry in `config.js`
 				destinationStationCode: "SRC",			}
 		}
 ```
-
-## Dependencies
-
-- [axios](https://www.npmjs.com/package/axios) (installed via `npm install`)
 
 ## Thanks To...
 

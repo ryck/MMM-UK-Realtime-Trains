@@ -6,8 +6,7 @@
  * MIT Licensed.
  */
 
-var NodeHelper = require("node_helper");
-var axios = require("axios");
+const NodeHelper = require("node_helper");
 
 module.exports = NodeHelper.create({
   start: function () {
@@ -18,24 +17,31 @@ module.exports = NodeHelper.create({
    * Sends data back via socket on succesfull response.
    */
   getTimetable: async function (url, config) {
-    var self = this;
+    const self = this;
 
-    const { data, status, statusText } = await axios.get(url, {
-      auth: {
-        username: config.username,
-        password: config.password,
-      },
-    });
-    if (status === 200) {
-      if (statusText === "error") {
-        self.sendSocketNotification("RTT_DATA", { data: null, url });
-      } else {
+    try {
+      const response = await fetch(url, {
+        headers: {
+          Authorization:
+            "Basic " +
+            Buffer.from(config.username + ":" + config.password).toString("base64"),
+        },
+      });
+
+      if (response.ok) {
+        const data = await response.json();
         self.sendSocketNotification("RTT_DATA", {
           data,
           url,
         });
+      } else {
+        console.error(
+          `MMM-UK-Realtime-Trains: API returned status ${response.status} ${response.statusText}`
+        );
+        self.sendSocketNotification("RTT_DATA", { data: null, url });
       }
-    } else {
+    } catch (error) {
+      console.error("MMM-UK-Realtime-Trains: Error fetching data:", error.message);
       self.sendSocketNotification("RTT_DATA", { data: null, url });
     }
   },

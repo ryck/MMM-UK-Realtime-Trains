@@ -18,9 +18,6 @@ Module.register("MMM-UK-Realtime-Trains", {
   },
   start: function () {
     Log.log("Starting module: " + this.name);
-    if (this.data.classes === "MMM-UK-Realtime-Trains") {
-      this.data.classes = "bright medium";
-    }
     // Override moment relative time strings.
     moment.updateLocale("en", {
       relativeTime: {
@@ -36,7 +33,6 @@ Module.register("MMM-UK-Realtime-Trains", {
     this.apiBase = `https://api.rtt.io/api/v1/json/search/${this.config.originStationCode}/to/${this.config.destinationStationCode}`;
     this.loaded = false;
     this.trains = {};
-    this.loaded = false;
     this.scheduleUpdate(this.config.initialLoadDelay);
     this.updateTimer = null;
     this.url = encodeURI(this.apiBase);
@@ -44,12 +40,12 @@ Module.register("MMM-UK-Realtime-Trains", {
       Log.info(this.url);
       Log.info(this.config);
     }
-    this.updateTrainsInfo(this);
+    this.updateTrainsInfo();
   },
   // updateTrainsInfo
-  updateTrainsInfo: function (self) {
-    self.sendSocketNotification("GET_RTT_DATA", {
-      url: self.url,
+  updateTrainsInfo: function () {
+    this.sendSocketNotification("GET_RTT_DATA", {
+      url: this.url,
       config: {
         username: this.config.username,
         password: this.config.password,
@@ -71,7 +67,7 @@ Module.register("MMM-UK-Realtime-Trains", {
 
   // Override dom generator.
   getDom: function () {
-    var wrapper = document.createElement("div");
+    const wrapper = document.createElement("div");
 
     if (this.config.username === "") {
       wrapper.innerHTML = "Please set the RTT API username!";
@@ -103,8 +99,10 @@ Module.register("MMM-UK-Realtime-Trains", {
       return wrapper;
     }
 
-    if (this.trains.data !== null) {
+    if (this.trains.data !== null && this.trains.data.length > 0) {
       this.config.header = `${this.trains.data[0].originStation} ➜ ${this.trains.data[0].destinationStation}`;
+    } else {
+      this.config.header = `${this.config.originStationCode} ➜ ${this.config.destinationStationCode}`;
     }
 
     //Dump train data
@@ -113,16 +111,16 @@ Module.register("MMM-UK-Realtime-Trains", {
     }
 
     // *** Start Building Table
-    var trainTable = document.createElement("table");
+    const trainTable = document.createElement("table");
     trainTable.className = "small";
 
     //If we have departure info
     if (this.trains.data !== null) {
-      var headerRow = document.createElement("tr");
+      const headerRow = document.createElement("tr");
 
       let platformHeaderCell = document.createElement("th");
       platformHeaderCell.className = "header platform";
-      platformHeaderCell.innerHTML = "Plat #";
+      platformHeaderCell.innerHTML = "#";
       headerRow.appendChild(platformHeaderCell);
 
       let departureHeaderCell = document.createElement("th");
@@ -136,26 +134,26 @@ Module.register("MMM-UK-Realtime-Trains", {
       headerRow.appendChild(arrivalHeaderCell);
 
       let timeHeaderCell = document.createElement("th");
-      timeHeaderCell.className = "header due";
+      timeHeaderCell.className = "header";
       timeHeaderCell.innerHTML = "TTA";
       headerRow.appendChild(timeHeaderCell);
 
       trainTable.appendChild(headerRow);
 
-      for (var t in this.trains.data) {
-        var train = this.trains.data[t];
+      for (let t in this.trains.data) {
+        const train = this.trains.data[t];
 
-        var row = document.createElement("tr");
+        const row = document.createElement("tr");
         trainTable.appendChild(row);
 
         // Platform
-        var platformCell = document.createElement("td");
+        const platformCell = document.createElement("td");
         platformCell.className = "platform";
         platformCell.innerHTML = `${train.platform}`;
         row.appendChild(platformCell);
 
         // Expected departure
-        var expectedDepartureCell = document.createElement("td");
+        const expectedDepartureCell = document.createElement("td");
         expectedDepartureCell.className = "expected-departure";
         expectedDepartureCell.innerHTML = `${moment(
           train.expectedDeparture,
@@ -164,7 +162,7 @@ Module.register("MMM-UK-Realtime-Trains", {
         row.appendChild(expectedDepartureCell);
 
         // Expected Arrival
-        var expectedArrivalCell = document.createElement("td");
+        const expectedArrivalCell = document.createElement("td");
         expectedArrivalCell.className = "expected-arrival";
         expectedArrivalCell.innerHTML = `${moment(
           train.expectedArrival,
@@ -173,12 +171,13 @@ Module.register("MMM-UK-Realtime-Trains", {
         row.appendChild(expectedArrivalCell);
 
         // Time Tabled Departure
-        // var time = moment(train.expectedDeparture, "hmm").fromNow(true);
-        var duration = moment
+        const duration = moment
           .duration(moment(train.expectedDeparture, "hmm").diff(moment()))
           .asMinutes();
-        Log.info(duration);
-        var timeTabledCell = document.createElement("td");
+        if (this.config.debug) {
+          Log.info(duration);
+        }
+        const timeTabledCell = document.createElement("td");
         if (duration <= 1) {
           timeTabledCell.innerHTML = `Due`;
           timeTabledCell.className = "due";
@@ -198,29 +197,31 @@ Module.register("MMM-UK-Realtime-Trains", {
           if (this.config.fadePoint < 0) {
             this.config.fadePoint = 0;
           }
-          var startingPoint = this.trains.data.length * this.config.fadePoint;
-          var steps = this.trains.data.length - startingPoint;
+          const startingPoint = this.trains.data.length * this.config.fadePoint;
+          const steps = this.trains.data.length - startingPoint;
           if (t >= startingPoint) {
-            var currentStep = t - startingPoint;
+            const currentStep = t - startingPoint;
             row.style.opacity = 1 - (1 / steps) * currentStep;
           }
         }
       }
     } else {
-      var row1 = document.createElement("tr");
+      const row1 = document.createElement("tr");
       trainTable.appendChild(row1);
 
-      var messageCell = document.createElement("td");
+      const messageCell = document.createElement("td");
       messageCell.innerHTML = " " + this.trains.message + " ";
       messageCell.className = "bright";
+      messageCell.colSpan = 4;
       row1.appendChild(messageCell);
 
-      var row2 = document.createElement("tr");
+      const row2 = document.createElement("tr");
       trainTable.appendChild(row2);
 
-      var timeCell = document.createElement("td");
+      const timeCell = document.createElement("td");
       timeCell.innerHTML = " " + this.trains.timestamp + " ";
       timeCell.className = "bright";
+      timeCell.colSpan = 4;
       row2.appendChild(timeCell);
     }
 
@@ -253,15 +254,15 @@ Module.register("MMM-UK-Realtime-Trains", {
       this.trains.message = null;
 
       //Figure out how long the results are
-      var counter = data.services.length;
+      let counter = data.services.length;
 
       //See if there are more results than requested and limit if necessary
       if (counter > this.config.limit) {
         counter = this.config.limit;
       }
 
-      for (var i = 0; i < counter; i++) {
-        var service = data.services[i];
+      for (let i = 0; i < counter; i++) {
+        const service = data.services[i];
 
         this.trains.data.push({
           originStation: service.locationDetail.description,
@@ -275,7 +276,7 @@ Module.register("MMM-UK-Realtime-Trains", {
         });
       }
 
-      this.trains.data.sort(function (a, b) {
+      this.trains.data.sort((a, b) => {
         return a.expectedDeparture - b.expectedDeparture;
       });
     } else {
@@ -298,15 +299,14 @@ Module.register("MMM-UK-Realtime-Trains", {
    * argument delay number - Milliseconds before next update. If empty, this.config.updateInterval is used.
    */
   scheduleUpdate: function (delay) {
-    var nextLoad = this.config.updateInterval;
+    let nextLoad = this.config.updateInterval;
     if (typeof delay !== "undefined" && delay >= 0) {
       nextLoad = delay;
     }
 
-    var self = this;
     clearTimeout(this.updateTimer);
-    this.updateTimer = setTimeout(function () {
-      self.updateTrainsInfo(self);
+    this.updateTimer = setTimeout(() => {
+      this.updateTrainsInfo();
     }, nextLoad);
   },
   // Process data returned
