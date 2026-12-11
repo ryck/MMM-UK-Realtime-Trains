@@ -181,12 +181,29 @@ Module.register("MMM-UK-Realtime-Trains", {
     return wrapper;
   },
   formatTime: function (epoch) {
-    return new Date(epoch).toLocaleTimeString(config.locale ?? config.language, {
+    return new Date(epoch).toLocaleTimeString(this.getLocale(), {
       hour: "2-digit",
       minute: "2-digit",
       hourCycle: "h23",
       timeZone: "Europe/London",
     });
+  },
+  /* getLocale()
+   * MagicMirror² leaves `locale` free-form: skip empty or invalid values (e.g. "", "en_GB")
+   * instead of letting Intl throw a RangeError.
+   */
+  getLocale: function () {
+    for (const candidate of [config.locale, config.language]) {
+      const locale = String(candidate ?? "").replace(/_/g, "-");
+      try {
+        if (locale && Intl.DateTimeFormat.supportedLocalesOf(locale).length) {
+          return locale;
+        }
+      } catch {
+        // invalid tag, try the next candidate
+      }
+    }
+    return undefined;
   },
   formatTimeToDeparture: function (epoch) {
     const minutes = (epoch - Date.now()) / 60000;
@@ -203,7 +220,7 @@ Module.register("MMM-UK-Realtime-Trains", {
     return `${hours}:${rest} ${hours > 1 ? "hours" : "hour"}`;
   },
   formatTimestamp: function () {
-    return new Date().toLocaleString(config.locale ?? config.language, {
+    return new Date().toLocaleString(this.getLocale(), {
       dateStyle: "long",
       timeStyle: "short",
     });
