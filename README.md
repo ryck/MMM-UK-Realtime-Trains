@@ -66,4 +66,3 @@ MagicMirror² sends `config.js` to the browser. With MagicMirror² **2.35.0 or n
 
 - [Michael Teeuw](https://github.com/MichMich) for the [MagicMirror²](https://github.com/MagicMirrorOrg/MagicMirror/) framework that made this module possible.
 - [Realtime Trains](https://www.realtimetrains.co.uk/) for their API.
-- [Lucide](https://lucide.dev) for the train icon (ISC License).

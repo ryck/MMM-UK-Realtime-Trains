@@ -2,25 +2,6 @@
  * By Ricardo Gonzalez https://github.com/ryck/MMM-UK-Realtime-Trains
  * MIT Licensed.
  */
-/* Train icon from Lucide (https://lucide.dev), ISC License:
- *
- * Copyright (c) 2026 Lucide Icons and Contributors
- *
- * Permission to use, copy, modify, and/or distribute this software for any
- * purpose with or without fee is hereby granted, provided that the above
- * copyright notice and this permission notice appear in all copies.
- *
- * THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
- * WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
- * MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
- * ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
- * WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
- * ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
- * OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
- */
-const LUCIDE_TRAIN_FRONT =
-  '<path d="M8 3.1V7a4 4 0 0 0 8 0V3.1" /><path d="m9 15-1-1" /><path d="m15 15 1-1" /><path d="M9 19c-2.8 0-5-2.2-5-5v-4a8 8 0 0 1 16 0v4c0 2.8-2.2 5-5 5Z" /><path d="m8 19-2 3" /><path d="m16 19 2 3" />';
-
 Module.register("MMM-UK-Realtime-Trains", {
   defaults: {
     token: "", // Realtime Trains API token (https://api-portal.rtt.io)
@@ -131,7 +112,7 @@ Module.register("MMM-UK-Realtime-Trains", {
         // Platform
         const platformCell = document.createElement("td");
         platformCell.className = "platform";
-        platformCell.append(this.createTrainIcon(), train.platform);
+        platformCell.textContent = train.platform;
         row.appendChild(platformCell);
 
         // Expected departure
@@ -198,19 +179,6 @@ Module.register("MMM-UK-Realtime-Trains", {
     // *** End building results table
 
     return wrapper;
-  },
-  createTrainIcon: function () {
-    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    svg.setAttribute("class", "lucide lucide-train-front");
-    svg.setAttribute("viewBox", "0 0 24 24");
-    svg.setAttribute("fill", "none");
-    svg.setAttribute("stroke", "currentColor");
-    svg.setAttribute("stroke-width", "2");
-    svg.setAttribute("stroke-linecap", "round");
-    svg.setAttribute("stroke-linejoin", "round");
-    svg.setAttribute("aria-hidden", "true");
-    svg.innerHTML = LUCIDE_TRAIN_FRONT; // static markup from the constant above
-    return svg;
   },
   formatTime: function (epoch) {
     return new Date(epoch).toLocaleTimeString(config.locale ?? config.language, {

@@ -19,7 +19,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - `timeWindow` option (minutes ahead to look for trains, default `120`).
 - Cancelled trains are shown as "Cancelled".
-- [Lucide](https://lucide.dev) `train-front` icon on each row (bundled SVG, ISC License).
 - The time to departure is recalculated every minute between API updates, without extra requests.
 - Times are always shown in UK time, whatever the mirror's time zone.
 - Support for MagicMirror² secrets: `token: "${SECRET_RTT_TOKEN}"` with the token in `config/config.env`. The token is only used server-side and never put in a URL.

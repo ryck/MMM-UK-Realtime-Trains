@@ -9,16 +9,8 @@
 }
 
 .MMM-UK-Realtime-Trains .platform {
-  text-align: left;
+  text-align: center;
   padding-right: 6px;
-  white-space: nowrap;
-}
-
-.MMM-UK-Realtime-Trains .platform .lucide {
-  width: 1.2em;
-  height: 1.2em;
-  margin-right: 5px;
-  vertical-align: -0.25em;
 }
 
 .MMM-UK-Realtime-Trains .time {
