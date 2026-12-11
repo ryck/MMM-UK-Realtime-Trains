@@ -1,98 +1,101 @@
-/* Magic Mirror Module: MMM-UK-Realtime-Trains
+/* MagicMirror² Module: MMM-UK-Realtime-Trains
  * By Ricardo Gonzalez https://github.com/ryck/MMM-UK-Realtime-Trains
  * MIT Licensed.
  */
+/* Train icon from Lucide (https://lucide.dev), ISC License:
+ *
+ * Copyright (c) 2026 Lucide Icons and Contributors
+ *
+ * Permission to use, copy, modify, and/or distribute this software for any
+ * purpose with or without fee is hereby granted, provided that the above
+ * copyright notice and this permission notice appear in all copies.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+ * WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+ * MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ * ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+ * WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ * ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+ * OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+ */
+const LUCIDE_TRAIN_FRONT =
+  '<path d="M8 3.1V7a4 4 0 0 0 8 0V3.1" /><path d="m9 15-1-1" /><path d="m15 15 1-1" /><path d="M9 19c-2.8 0-5-2.2-5-5v-4a8 8 0 0 1 16 0v4c0 2.8-2.2 5-5 5Z" /><path d="m8 19-2 3" /><path d="m16 19 2 3" />';
+
 Module.register("MMM-UK-Realtime-Trains", {
   defaults: {
-    username: "",
-    password: "",
-    originStationCode: "", // StopPoint id
-    destinationStationCode: "", // StopPoint id
-    updateInterval: 5 * 60 * 1 * 1000, // Every 5 minutes
+    token: "", // Realtime Trains API token (https://api-portal.rtt.io)
+    originStationCode: "", // CRS or TIPLOC, e.g. "SRC"
+    destinationStationCode: "", // Optional: only trains calling here later, e.g. "VIC"
+    timeWindow: 120, // Minutes ahead to look for trains
+    updateInterval: 5 * 60 * 1000, // Every 5 minutes (RTT free tier: 1000 requests/day)
     animationSpeed: 1000,
     fade: true,
     fadePoint: 0.25, // Start on 1/4th of the list.
     limit: 10,
-    initialLoadDelay: 0, // start delay seconds.
+    initialLoadDelay: 0, // start delay in milliseconds.
     debug: false,
   },
   start: function () {
     Log.log("Starting module: " + this.name);
-
-    // Set up the local values, here we construct the request url to use
-    this.apiBase = `https://api.rtt.io/api/v1/json/search/${this.config.originStationCode}/to/${this.config.destinationStationCode}`;
     this.loaded = false;
-    this.trains = {};
-    this.scheduleUpdate(this.config.initialLoadDelay);
+    this.trains = { data: null, message: null, timestamp: null };
+    this.stationNames = {};
     this.updateTimer = null;
-    this.url = encodeURI(this.apiBase);
-    if (this.config.debug) {
-      Log.info(this.url);
-      Log.info(this.config);
-    }
-    this.updateTrainsInfo();
+    this.scheduleUpdate(this.config.initialLoadDelay);
+    // Recalculate "x mins" every minute between API updates (no extra requests)
+    this.tickTimer = setInterval(() => {
+      if (this.loaded && this.trains.data) {
+        this.updateDom(0);
+      }
+    }, 60 * 1000);
   },
   // updateTrainsInfo
   updateTrainsInfo: function () {
     this.sendSocketNotification("GET_RTT_DATA", {
-      url: this.url,
-      config: {
-        username: this.config.username,
-        password: this.config.password,
-      },
+      identifier: this.identifier,
+      token: this.config.token,
+      origin: this.config.originStationCode,
+      destination: this.config.destinationStationCode,
+      timeWindow: this.config.timeWindow,
+      limit: this.config.limit,
+      debug: this.config.debug,
     });
   },
 
   getStyles: function () {
     return ["MMM-UK-Realtime-Trains.css"];
   },
-  // Define required scripts.
-  getScripts: function () {
-    return ["moment.js"];
-  },
-  //Define header for module.
+  //Define header for module: the configured header, or "Origin ➜ Destination".
   getHeader: function () {
-    return this.config.header;
+    if (this.data.header) {
+      return this.data.header;
+    }
+    const origin = this.stationNames.origin || this.config.originStationCode;
+    const destination = this.stationNames.destination || this.config.destinationStationCode;
+    return destination ? `${origin} ➜ ${destination}` : origin;
   },
 
   // Override dom generator.
   getDom: function () {
     const wrapper = document.createElement("div");
-
-    if (this.config.username === "") {
-      wrapper.innerHTML = "Please set the RTT API username!";
+    const message = (text) => {
+      wrapper.textContent = text;
       wrapper.className = "dimmed light small";
       return wrapper;
-    }
+    };
 
-    if (this.config.password === "") {
-      wrapper.innerHTML = "Please set the RTT API password!";
-      wrapper.className = "dimmed light small";
-      return wrapper;
+    if (!this.config.token) {
+      return message(
+        this.config.username
+          ? "RTT's old API (username/password) has shut down. Set `token` from api-portal.rtt.io."
+          : "Please set the RTT API token!",
+      );
     }
-
-    if (this.config.originStationCode === "") {
-      wrapper.innerHTML = "Please set the origin station code!";
-      wrapper.className = "dimmed light small";
-      return wrapper;
+    if (!this.config.originStationCode) {
+      return message("Please set the origin station code!");
     }
-
-    if (this.config.destinationStationCode === "") {
-      wrapper.innerHTML = "Please set the destination station code!";
-      wrapper.className = "dimmed light small";
-      return wrapper;
-    }
-
     if (!this.loaded) {
-      wrapper.innerHTML = "Loading train arrival predictions...";
-      wrapper.className = "dimmed light small";
-      return wrapper;
-    }
-
-    if (this.trains.data !== null && this.trains.data.length > 0) {
-      this.config.header = `${this.trains.data[0].originStation} ➜ ${this.trains.data[0].destinationStation}`;
-    } else {
-      this.config.header = `${this.config.originStationCode} ➜ ${this.config.destinationStationCode}`;
+      return message("Loading train departures...");
     }
 
     //Dump train data
@@ -105,107 +108,78 @@ Module.register("MMM-UK-Realtime-Trains", {
     trainTable.className = "small";
 
     //If we have departure info
-    if (this.trains.data !== null) {
+    if (this.trains.data && this.trains.data.length > 0) {
       const headerRow = document.createElement("tr");
-
-      let platformHeaderCell = document.createElement("th");
-      platformHeaderCell.className = "header platform";
-      platformHeaderCell.innerHTML = "#";
-      headerRow.appendChild(platformHeaderCell);
-
-      let departureHeaderCell = document.createElement("th");
-      departureHeaderCell.className = "header departure";
-      departureHeaderCell.innerHTML = "Departure";
-      headerRow.appendChild(departureHeaderCell);
-
-      let arrivalHeaderCell = document.createElement("th");
-      arrivalHeaderCell.className = "header arrival";
-      arrivalHeaderCell.innerHTML = "Arrival";
-      headerRow.appendChild(arrivalHeaderCell);
-
-      let timeHeaderCell = document.createElement("th");
-      timeHeaderCell.className = "header";
-      timeHeaderCell.innerHTML = "TTA";
-      headerRow.appendChild(timeHeaderCell);
-
+      for (const [label, className] of [
+        ["#", "platform"],
+        ["Departure", "departure"],
+        ["Destination", "dest"],
+        ["TTA", "time"],
+      ]) {
+        const cell = document.createElement("th");
+        cell.className = `header ${className}`;
+        cell.textContent = label;
+        headerRow.appendChild(cell);
+      }
       trainTable.appendChild(headerRow);
 
-      for (let t in this.trains.data) {
-        const train = this.trains.data[t];
-
+      const counter = this.trains.data.length;
+      this.trains.data.forEach((train, t) => {
         const row = document.createElement("tr");
         trainTable.appendChild(row);
 
         // Platform
         const platformCell = document.createElement("td");
         platformCell.className = "platform";
-        platformCell.innerHTML = `${train.platform}`;
+        platformCell.append(this.createTrainIcon(), train.platform);
         row.appendChild(platformCell);
 
         // Expected departure
-        const expectedDepartureCell = document.createElement("td");
-        expectedDepartureCell.className = "expected-departure";
-        expectedDepartureCell.innerHTML = `${moment(
-          train.expectedDeparture,
-          "hmm"
-        ).format("HH:mm")}`;
-        row.appendChild(expectedDepartureCell);
+        const departureCell = document.createElement("td");
+        departureCell.className = "expected-departure";
+        departureCell.textContent = this.formatTime(train.expected);
+        row.appendChild(departureCell);
 
-        // Expected Arrival
-        const expectedArrivalCell = document.createElement("td");
-        expectedArrivalCell.className = "expected-arrival";
-        expectedArrivalCell.innerHTML = `${moment(
-          train.expectedArrival,
-          "hmm"
-        ).format("HH:mm")}`;
-        row.appendChild(expectedArrivalCell);
+        // Final destination
+        const destinationCell = document.createElement("td");
+        destinationCell.className = "dest";
+        destinationCell.textContent = train.destination;
+        row.appendChild(destinationCell);
 
-        // Time Tabled Departure
-        const duration = moment
-          .duration(moment(train.expectedDeparture, "hmm").diff(moment()))
-          .asMinutes();
-        if (this.config.debug) {
-          Log.info(duration);
-        }
-        const timeTabledCell = document.createElement("td");
-        if (duration <= 1) {
-          timeTabledCell.innerHTML = `Due`;
-          timeTabledCell.className = "due";
-        } else if (duration < 60) {
-          timeTabledCell.innerHTML = `${Math.round(duration)} mins`;
+        // Time to departure
+        const timeCell = document.createElement("td");
+        timeCell.className = "time";
+        if (train.cancelled) {
+          timeCell.textContent = "Cancelled";
+          timeCell.className += " cancelled";
         } else {
-          const hours = Math.floor(duration / 60);
-          const minutes = Math.round(duration % 60);
-          const minutesStr = minutes < 10 ? "0" + minutes : minutes;
-          timeTabledCell.innerHTML = `${hours}:${minutesStr} ${hours > 1 ? "hours" : "hour"}`;
+          timeCell.textContent = this.formatTimeToDeparture(train.expected);
+          if (train.delay > 0) {
+            timeCell.className += " late";
+          } else if (train.delay < 0) {
+            timeCell.className += " early";
+          }
         }
-        timeTabledCell.className += " time";
-        row.appendChild(timeTabledCell);
-
-        if (train.delta !== null && train.delta < 0) {
-          timeTabledCell.className += " early";
-        } else if (train.delta !== null && train.delta > 0) {
-          timeTabledCell.className += " late";
-        }
+        row.appendChild(timeCell);
 
         if (this.config.fade && this.config.fadePoint < 1) {
           if (this.config.fadePoint < 0) {
             this.config.fadePoint = 0;
           }
-          const startingPoint = this.trains.data.length * this.config.fadePoint;
-          const steps = this.trains.data.length - startingPoint;
+          const startingPoint = counter * this.config.fadePoint;
+          const steps = counter - startingPoint;
           if (t >= startingPoint) {
             const currentStep = t - startingPoint;
             row.style.opacity = 1 - (1 / steps) * currentStep;
           }
         }
-      }
+      });
     } else {
       const row1 = document.createElement("tr");
       trainTable.appendChild(row1);
 
       const messageCell = document.createElement("td");
-      messageCell.innerHTML = " " + this.trains.message + " ";
+      messageCell.textContent = this.trains.message;
       messageCell.className = "bright";
       messageCell.colSpan = 4;
       row1.appendChild(messageCell);
@@ -214,7 +188,7 @@ Module.register("MMM-UK-Realtime-Trains", {
       trainTable.appendChild(row2);
 
       const timeCell = document.createElement("td");
-      timeCell.innerHTML = " " + this.trains.timestamp + " ";
+      timeCell.textContent = this.trains.timestamp;
       timeCell.className = "bright";
       timeCell.colSpan = 4;
       row2.appendChild(timeCell);
@@ -225,68 +199,65 @@ Module.register("MMM-UK-Realtime-Trains", {
 
     return wrapper;
   },
-  /* processTrains(data)
-   * Uses the received data to set the various values into a new array.
+  createTrainIcon: function () {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("class", "lucide lucide-train-front");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("fill", "none");
+    svg.setAttribute("stroke", "currentColor");
+    svg.setAttribute("stroke-width", "2");
+    svg.setAttribute("stroke-linecap", "round");
+    svg.setAttribute("stroke-linejoin", "round");
+    svg.setAttribute("aria-hidden", "true");
+    svg.innerHTML = LUCIDE_TRAIN_FRONT; // static markup from the constant above
+    return svg;
+  },
+  formatTime: function (epoch) {
+    return new Date(epoch).toLocaleTimeString(config.locale ?? config.language, {
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+      timeZone: "Europe/London",
+    });
+  },
+  formatTimeToDeparture: function (epoch) {
+    const minutes = (epoch - Date.now()) / 60000;
+    if (minutes <= 1) {
+      return "Due";
+    }
+    if (minutes < 60) {
+      return `${Math.round(minutes)} mins`;
+    }
+    // Round once, then split (rounding the remainder alone gave "1:60 hour")
+    const total = Math.round(minutes);
+    const hours = Math.floor(total / 60);
+    const rest = String(total % 60).padStart(2, "0");
+    return `${hours}:${rest} ${hours > 1 ? "hours" : "hour"}`;
+  },
+  formatTimestamp: function () {
+    return new Date().toLocaleString(config.locale ?? config.language, {
+      dateStyle: "long",
+      timeStyle: "short",
+    });
+  },
+  /* processTrains(payload)
+   * Stores the normalized trains (or the error) sent by the node helper.
    */
-  processTrains: function (data) {
+  processTrains: function (payload) {
     if (this.config.debug) {
-      Log.info(data);
+      Log.info(payload);
     }
-    //Check we have data back from API
-    if (
-      typeof data !== "undefined" &&
-      data !== null &&
-      data.length !== 0 &&
-      data.services !== null
-    ) {
-      //Define object to hold train data
-      this.trains = {};
-      //Define array of departure info
-      this.trains.data = [];
-      //Define timestamp of current data
-      this.trains.timestamp = moment().format("LLL");
-      //Define message holder
-      this.trains.message = null;
-
-      //Figure out how long the results are
-      let counter = data.services.length;
-
-      //See if there are more results than requested and limit if necessary
-      if (counter > this.config.limit) {
-        counter = this.config.limit;
-      }
-
-      for (let i = 0; i < counter; i++) {
-        const service = data.services[i];
-
-        this.trains.data.push({
-          originStation: service.locationDetail.description,
-          originStationCode: service.locationDetail.crs,
-          expectedDeparture: service.locationDetail.realtimeDeparture,
-          destinationStation: service.locationDetail.destination[0].description,
-          destinationStationCode: data.filter.destination.crs,
-          expectedArrival: service.locationDetail.destination[0].publicTime,
-          platform: service.locationDetail.platform,
-          delta: service.locationDetail.realtimeGbttArrivalLateness || null,
-        });
-      }
-
-      this.trains.data.sort((a, b) => {
-        return a.expectedDeparture - b.expectedDeparture;
-      });
-    } else {
-      //No data returned - set error message
-      this.trains.message = "No trains available";
-      this.trains.data = null;
-      this.trains.timestamp = moment().format("LLL");
-      if (this.config.debug) {
-        Log.error("No data returned");
-        Log.error(this.trains);
-      }
-    }
-
+    this.stationNames = {
+      origin: payload.originName || this.stationNames.origin,
+      destination: payload.destinationName || this.stationNames.destination,
+    };
+    this.trains = {
+      data: payload.error ? null : payload.trains,
+      message:
+        payload.error || `No trains in the next ${this.config.timeWindow} minutes`,
+      timestamp: this.formatTimestamp(),
+    };
     this.loaded = true;
-
     this.updateDom(this.config.animationSpeed);
   },
   /* scheduleUpdate()
@@ -306,8 +277,8 @@ Module.register("MMM-UK-Realtime-Trains", {
   },
   // Process data returned
   socketNotificationReceived: function (notification, payload) {
-    if (notification === "RTT_DATA" && payload.url === this.url) {
-      this.processTrains(payload.data);
+    if (notification === "RTT_DATA" && payload.identifier === this.identifier) {
+      this.processTrains(payload);
       this.scheduleUpdate(this.config.updateInterval);
     }
   },
