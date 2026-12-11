@@ -1,30 +1,36 @@
 {
   "name": "mmm-uk-realtime-trains",
-  "version": "1.2.0",
-  "description": "MagicMirror 2 module to get train arrival predictions from RTT.",
+  "version": "2.0.0",
+  "description": "MagicMirror² module to show live UK train departures from Realtime Trains (RTT).",
+  "type": "commonjs",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/ryck/MMM-UK-Realtime-Trains.git"
   },
   "keywords": [
-    "magic mirror",
+    "magicmirror",
     "smart mirror",
     "transport",
     "trains",
     "national rail",
     "module"
   ],
-  "author": "Nigel Daniels",
-  "contributors": [
-		"https://github.com/ryck/MMM-UK-Realtime-Trains/graphs/contributors"
-	],
+  "author": "Ricardo Gonzalez",
   "license": "MIT",
   "bugs": {
     "url": "https://github.com/ryck/MMM-UK-Realtime-Trains/issues"
   },
   "homepage": "https://github.com/ryck/MMM-UK-Realtime-Trains#readme",
-  "engines": {
-    "node": ">=21"
+  "scripts": {
+    "lint": "eslint",
+    "lint:fix": "eslint --fix"
   },
-  "dependencies": {}
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0"
+  }
 }

@@ -1,45 +1,37 @@
-.dest {
-  max-width: 135px;
+/* Scoped to the module so generic class names (.late, .early, ...) don't leak into other modules */
+.MMM-UK-Realtime-Trains .dest {
+  max-width: 180px;
   overflow: hidden;
-  padding-right: 10px;
+  padding: 0 10px;
   text-align: left;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.route {
-  font-weight: bold;
-  padding-right: 10px;
-  text-align: left;
+.MMM-UK-Realtime-Trains .platform {
+  text-align: center;
+  padding-right: 6px;
 }
 
-.train:before {
-  content: "\f207";
-  font-family: "FontAwesome";
+.MMM-UK-Realtime-Trains .time {
+  text-align: right;
+  white-space: nowrap;
 }
 
-.late {
+.MMM-UK-Realtime-Trains .late {
   color: #ff0000;
 }
 
-.early {
+.MMM-UK-Realtime-Trains .early {
   color: #4ed6f5;
 }
 
-.trainStopName {
-  color: #999;
-  font-family: "Roboto Condensed";
-  font-size: 15px;
-  font-weight: 400;
-  line-height: 15px;
-  margin-bottom: 10px;
-  padding-bottom: 5px;
-  text-align: left;
+.MMM-UK-Realtime-Trains .cancelled {
+  color: #ff0000;
+  text-decoration: line-through;
 }
 
-.departure,
-.arrival,
-.expected-departure,
-.expected-arrival {
+.MMM-UK-Realtime-Trains .departure,
+.MMM-UK-Realtime-Trains .expected-departure {
   text-align: center;
 }
