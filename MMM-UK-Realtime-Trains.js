@@ -46,14 +46,14 @@ Module.register("MMM-UK-Realtime-Trains", {
   getStyles: function () {
     return ["MMM-UK-Realtime-Trains.css"];
   },
-  //Define header for module: the configured header, or "Origin ➜ Destination".
+  //Define header for module: the configured header, or "Origin → Destination".
   getHeader: function () {
     if (this.data.header) {
       return this.data.header;
     }
     const origin = this.stationNames.origin || this.config.originStationCode;
     const destination = this.stationNames.destination || this.config.destinationStationCode;
-    return destination ? `${origin} ➜ ${destination}` : origin;
+    return destination ? `${origin} → ${destination}` : origin;
   },
 
   // Override dom generator.

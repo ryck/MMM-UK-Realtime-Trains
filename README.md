@@ -40,7 +40,7 @@ The entry in `config.js` can include the following options:
 | `animationSpeed`         | Speed of the update animation. (Milliseconds)<br>**Type:** `integer`<br>**Possible values:** `0` - `5000` <br> **Default value:** `1000` (1 second) |
 | `debug`                  | Show debug information.<br>**Type:** `boolean`<br>**Possible values:** `true` or `false` <br> **Default value:** `false` |
 
-If `header` is not set, the module shows `Origin ➜ Destination` using the station names returned by RTT.
+If `header` is not set, the module shows `Origin → Destination` using the station names returned by RTT.
 
 Each row shows the platform, the expected departure time (UK time), the train's final destination and the time to departure. Delayed trains are shown in red, early ones in blue, and cancelled trains as ~~Cancelled~~.
 

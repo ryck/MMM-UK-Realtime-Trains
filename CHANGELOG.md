@@ -11,7 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Moved to Realtime Trains' new API (`data.rtt.io`). The old API (`api.rtt.io`) was shut down in September 2026 and answers every request with `418 I'm a Teapot`.
 - `username` / `password` are replaced by `token` (from [api-portal.rtt.io](https://api-portal.rtt.io/)). The portal's long-life token is exchanged for short-lived access tokens automatically and cached.
 - The "Arrival" column is now "Destination": the train's final destination. The new API doesn't return the arrival time at your destination station, and the old column showed the arrival at the train's final stop anyway.
-- Your configured `header` is now used; `Origin ➜ Destination` is only shown when no `header` is set.
+- Your configured `header` is now used. Without one, the header shows the full station names from RTT, e.g. `Streatham Common → London Victoria`.
 - `destinationStationCode` is optional (leave empty for all departures).
 - Requires Node.js 22 or newer (as MagicMirror² does).
 
