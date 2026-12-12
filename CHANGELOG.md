@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.0.1] - 2026-12-11
+
+### Fixed
+
+- During the autumn clock change (01:00–02:00 happens twice), departures in the first, BST hour were read as GMT and showed an hour too late (e.g. "65 mins" instead of "5 mins"). The occurrence closest to the current time is now used.
+- A rate limit (429) or outage (5xx) from the token exchange is now reported as such, instead of retrying with the refresh token and showing "Invalid or expired RTT token".
+- An empty or POSIX-style `locale` (e.g. `""`, `"en_GB"`) made the times throw; it now falls back to `language`.
+
 ## [2.0.0] - 2026-12-11
 
 ### Changed (breaking)
@@ -43,5 +51,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - Replaced axios with native `fetch`, modernized JavaScript syntax, and show departures more than an hour away as `H:MM`.
 
+[2.0.1]: https://github.com/ryck/MMM-UK-Realtime-Trains/compare/v2.0.0...v2.0.1
 [2.0.0]: https://github.com/ryck/MMM-UK-Realtime-Trains/compare/8561a19...v2.0.0
 [1.2.0]: https://github.com/ryck/MMM-UK-Realtime-Trains/commit/8561a19

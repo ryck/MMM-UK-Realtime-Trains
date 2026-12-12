@@ -1,6 +1,6 @@
 {
   "name": "mmm-uk-realtime-trains",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "MagicMirror² module to show live UK train departures from Realtime Trains (RTT).",
   "type": "commonjs",
   "repository": {

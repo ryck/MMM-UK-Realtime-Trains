@@ -10,13 +10,26 @@ const { version } = require("./package.json");
 
 const API_BASE = "https://data.rtt.io";
 
+const londonOffsetHours = (epoch) => {
+  const name = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/London",
+    timeZoneName: "shortOffset",
+  })
+    .formatToParts(new Date(epoch))
+    .find((part) => part.type === "timeZoneName").value; // "GMT" or "GMT+1"
+  return Number(name.replace("GMT", "") || 0);
+};
+
 /**
  * RTT returns UK local times without an offset ("2026-12-11T21:50:00").
  * Convert them to epoch milliseconds so the mirror's own time zone doesn't matter.
+ * During the autumn clock change 01:00–02:00 happens twice (BST, then GMT): pick the
+ * occurrence closest to `reference` (now), since departures are always near the request time.
  * @param {string} value - Local UK date-time
+ * @param {number} [reference] - Epoch ms used to disambiguate repeated local times
  * @returns {number|null} Epoch milliseconds
  */
-const londonTimeToEpoch = (value) => {
+const londonTimeToEpoch = (value, reference = Date.now()) => {
   if (!value) {
     return null;
   }
@@ -26,14 +39,17 @@ const londonTimeToEpoch = (value) => {
   }
   const [, y, mo, d, h, mi, s = "0"] = match;
   const asUtc = Date.UTC(+y, +mo - 1, +d, +h, +mi, +s);
-  const offsetName = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Europe/London",
-    timeZoneName: "shortOffset",
-  })
-    .formatToParts(new Date(asUtc))
-    .find((part) => part.type === "timeZoneName").value; // "GMT" or "GMT+1"
-  const offsetHours = Number(offsetName.replace("GMT", "") || 0);
-  return asUtc - offsetHours * 60 * 60 * 1000;
+  // Every reading of this local time that really is London time (GMT and/or BST)
+  const candidates = [0, 1]
+    .map((offset) => asUtc - offset * 60 * 60 * 1000)
+    .filter((epoch) => londonOffsetHours(epoch) * 60 * 60 * 1000 === asUtc - epoch);
+  if (candidates.length === 0) {
+    // Spring-forward gap (01:00–02:00 doesn't exist): use the offset in force at that instant
+    return asUtc - londonOffsetHours(asUtc) * 60 * 60 * 1000;
+  }
+  return candidates.reduce((best, epoch) =>
+    Math.abs(epoch - reference) < Math.abs(best - reference) ? epoch : best,
+  );
 };
 
 module.exports = NodeHelper.create({
@@ -55,9 +71,17 @@ module.exports = NodeHelper.create({
       headers: { Authorization: `Bearer ${token}` },
       signal: AbortSignal.timeout(10000),
     });
-    if (!response.ok) {
-      // Not a refresh token: assume it's already a long-life access token
+    if (response.status === 401 || response.status === 403) {
+      // Rejected as a refresh token: assume it's already a long-life access token
       return token;
+    }
+    if (!response.ok) {
+      // Rate limit or outage: report it instead of retrying with the refresh token
+      const message =
+        response.status === 429
+          ? "RTT rate limit reached, retrying later"
+          : `RTT token service error (HTTP ${response.status})`;
+      throw Object.assign(new Error(message), { userMessage: message });
     }
     const data = await response.json();
     this.accessTokens.set(token, {
@@ -162,7 +186,7 @@ module.exports = NodeHelper.create({
       const cause = error.cause?.code || error.cause?.message;
       const message = cause ? `${error.message} (${cause})` : error.message;
       Log.error("MMM-UK-Realtime-Trains: Error fetching data:", message);
-      reply({ error: `Unable to reach RTT: ${message}` });
+      reply({ error: error.userMessage || `Unable to reach RTT: ${message}` });
     }
   },
 
